@@ -121,10 +121,10 @@ func HandlerUsers(s *State, cmd Command) error {
 }
 
 func HandlerAgg(s *State, cmd Command) error {
-	scrapeFeeds := func(s *State) (database.Feed, error) {
+	scrapeFeeds := func(s *State) (rss.RSSFeed, error) {
 		nextFeed, err := s.Db.GetNextFeedToFetch(context.Background())
 		if err != nil {
-			return database.Feed{}, err
+			return rss.RSSFeed{}, err
 		}
 
 		err = s.Db.MarkFeedFetched(context.Background(), database.MarkFeedFetchedParams{
@@ -134,25 +134,34 @@ func HandlerAgg(s *State, cmd Command) error {
 		},
 		)
 		if err != nil {
-			return database.Feed{}, err
+			return rss.RSSFeed{}, err
 		}
 
 		feed, err := s.Db.FeedFromURL(context.Background(), nextFeed.Url)
 		if err != nil {
-			return database.Feed{}, err
+			return rss.RSSFeed{}, err
 		}
 
-		fmt.Print("Scraping feed: ", feed.Name.String, " (", feed.Url.String, ")\n")
-		fmt.Println("--- Feed Fields ---")
-		fmt.Println("ID")
-		fmt.Println("CreatedAt")
-		fmt.Println("UpdatedAt")
-		fmt.Println("Name")
-		fmt.Println("Url")
-		fmt.Println("UserID")
-		fmt.Println("LastFetchedAt")
-		fmt.Println("-------------------")
-		return feed, nil
+		RSSFeed, err := rss.FetchFeed(context.Background(), feed.Url.String)
+		if err != nil {
+			return rss.RSSFeed{}, err
+		}
+
+		_, err = s.Db.CreatePost(context.Background(), database.CreatePostParams{
+			ID:          uuid.New(),
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+			Title:       sql.NullString{String: feed.Name.String, Valid: feed.Name.Valid},
+			Url:         sql.NullString{String: feed.Url.String, Valid: feed.Url.Valid},
+			Description: sql.NullString{String: "", Valid: false},
+			PublishedAt: time.Now(),
+			FeedID:      uuid.NullUUID{UUID: feed.ID, Valid: true},
+		})
+		if err != nil {
+			return rss.RSSFeed{}, err
+		}
+
+		return *RSSFeed, nil
 	}
 
 	if len(cmd.Arguments) < 1 {
@@ -171,12 +180,7 @@ func HandlerAgg(s *State, cmd Command) error {
 
 	ticker := time.NewTicker(timeBetweenRequestsDuration)
 	for ; ; <-ticker.C {
-		feed, err := scrapeFeeds(s)
-		if err != nil {
-			return err
-		}
-
-		newRSSFeed, err := rss.FetchFeed(context.Background(), feed.Url.String)
+		newRSSFeed, err := scrapeFeeds(s)
 		if err != nil {
 			return err
 		}
@@ -326,6 +330,11 @@ func HandlerUnfollow(s *State, cmd Command, user database.User) error {
 	}
 
 	fmt.Printf("User %s has unfollowed feed %s\n", user.Name.String, feed.Name.String)
+
+	return nil
+}
+
+func HandlerBrowse(s *State, cmd Command) error {
 
 	return nil
 }

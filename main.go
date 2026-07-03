@@ -56,6 +56,7 @@ func main() {
 	(&commands).Register("follow", commandHandling.MiddlewareLoggedIn(commandHandling.HandlerFollow))
 	(&commands).Register("following", commandHandling.MiddlewareLoggedIn(commandHandling.HandlerFollowing))
 	(&commands).Register("unfollow", commandHandling.MiddlewareLoggedIn(commandHandling.HandlerUnfollow))
+	(&commands).Register("browse", commandHandling.HandlerBrowse)
 
 	err = commands.Run(&cmdState, cmdCommand)
 	if err != nil {
