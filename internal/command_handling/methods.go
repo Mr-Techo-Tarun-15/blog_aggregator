@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/Mr-Techo-Tarun-15/blog_aggregator/internal/database"
@@ -185,7 +186,14 @@ func HandlerAgg(s *State, cmd Command) error {
 			return err
 		}
 
-		fmt.Println(newRSSFeed)
+		fmt.Printf("Channel Title: %s\n", newRSSFeed.Channel.Title)
+		fmt.Printf("Channel Description: %s\n", newRSSFeed.Channel.Description)
+		for _, item := range newRSSFeed.Channel.Item {
+			fmt.Printf("Title: %s\n", item.Title)
+			fmt.Printf("Link: %s\n", item.Link)
+			fmt.Printf("Description: %s\n", item.Description)
+			fmt.Printf("PubDate: %s\n", item.PubDate)
+		}
 	}
 }
 
@@ -335,13 +343,19 @@ func HandlerUnfollow(s *State, cmd Command, user database.User) error {
 }
 
 func HandlerBrowse(s *State, cmd Command) error {
-	var limit int32 = 2
+	var limit int32
 	if len(cmd.Arguments) > 1 {
 		return fmt.Errorf("too many arguments, only 1 argument is required: limit")
 	}
 
 	if len(cmd.Arguments) == 1 {
-		limit = int32(cmd.Arguments[0][0])
+		parsedLimit, err := strconv.ParseInt(cmd.Arguments[0], 10, 32)
+		if err != nil {
+			return fmt.Errorf("invalid limit argument: %w", err)
+		}
+		limit = int32(parsedLimit)
+	} else {
+		limit = 2
 	}
 
 	posts, err := s.Db.GetPosts(context.Background(), limit)
