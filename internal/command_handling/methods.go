@@ -335,6 +335,33 @@ func HandlerUnfollow(s *State, cmd Command, user database.User) error {
 }
 
 func HandlerBrowse(s *State, cmd Command) error {
+	var limit int32 = 2
+	if len(cmd.Arguments) > 1 {
+		return fmt.Errorf("too many arguments, only 1 argument is required: limit")
+	}
+
+	if len(cmd.Arguments) == 1 {
+		limit = int32(cmd.Arguments[0][0])
+	}
+
+	posts, err := s.Db.GetPosts(context.Background(), limit)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("\n--- Posts (limit: %d) ---\n", limit)
+	for _, post := range posts {
+		fmt.Printf("ID: %s\n", post.ID.String())
+		fmt.Printf("CreatedAt: %s\n", post.CreatedAt.String())
+		fmt.Printf("UpdatedAt: %s\n", post.UpdatedAt.String())
+		fmt.Printf("Title: %s\n", post.Title.String)
+		fmt.Printf("URL: %s\n", post.Url.String)
+		fmt.Printf("Description: %s\n", post.Description.String)
+		fmt.Printf("PublishedAt: %s\n", post.PublishedAt.String())
+		fmt.Printf("FeedID: %s\n", post.FeedID.UUID.String())
+		fmt.Println("---------------------")
+	}
+	fmt.Print("\n")
 
 	return nil
 }
